@@ -1,0 +1,6 @@
+{
+  "name": "ECO BEAUTY GUIDE",
+  "description": "친환경 주장, 근거와 함께 확인하고 두 제품을 비교하세요.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

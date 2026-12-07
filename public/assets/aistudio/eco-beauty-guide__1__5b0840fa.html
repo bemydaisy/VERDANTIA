@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECO BEAUTY GUIDE</title>
+<style>
+:root{--bg:#F7F4EC;--surface:#fff;--ink:#22302b;--muted:#6b766f;--line:#ddd8c9;--green:#2F5D50;--green-ink:#fff;--accent:#C97B5A;
+--ok-bg:#dcefe3;--ok:#1d6b3f;--cl-bg:#fbefc8;--cl:#7a5a00;--un-bg:#e8e8e4;--un:#555;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161b19;--surface:#1f2623;--ink:#e9ece9;--muted:#9aa6a0;--line:#33403b;--green:#6fae9a;--green-ink:#10201a;--accent:#e0937a;
+--ok-bg:#1d3a2a;--ok:#8fd6a9;--cl-bg:#3d3414;--cl:#f0d36b;--un-bg:#2c322f;--un:#b5bcb8;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.65;}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 60px}
+header h1{font-size:1.5rem;margin:8px 0 2px;letter-spacing:-.01em;color:var(--green)}
+header p{margin:0;color:var(--muted);font-size:.95rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+nav{display:flex;gap:6px;margin:16px 0}
+nav button{flex:1;padding:10px 6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font:inherit;cursor:pointer}
+nav button[aria-current="true"]{background:var(--green);color:var(--green-ink);border-color:var(--green)}
+input[type=search]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.chip{padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);font:inherit;font-size:.88rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 2px;font-size:1.05rem}
+.meta{color:var(--muted);font-size:.85rem}
+.badges{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:600}
+.b.verified{background:var(--ok-bg);color:var(--ok)}.b.claimed{background:var(--cl-bg);color:var(--cl)}.b.unverified{background:var(--un-bg);color:var(--un)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{padding:8px 14px;border-radius:10px;border:1px solid var(--green);background:transparent;color:var(--green);font:inherit;font-size:.9rem;cursor:pointer}
+.btn.primary{background:var(--green);color:var(--green-ink)}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{border-color:var(--line);color:var(--muted)}
+h2{font-size:1.2rem;margin:4px 0 12px}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:.92rem}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{width:26%;color:var(--muted);font-weight:600}
+.scroll{overflow-x:auto}
+.na{color:var(--muted);font-style:italic}
+tr.diff td{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+tr.pref th::after{content:" ★";color:var(--accent)}
+.summary{border-left:4px solid var(--green);background:var(--surface);padding:12px 16px;border-radius:0 12px 12px 0;margin:12px 0}
+.claim{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.claim p{margin:6px 0}
+.limit{font-size:.85rem;color:var(--muted)}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;display:none;max-width:90%}
+.checks{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
+footer{margin-top:36px;color:var(--muted);font-size:.82rem;text-align:center}
+a{color:var(--green)}
+
+.logo{all:unset;cursor:pointer;color:inherit;font:inherit}
+.logo:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.hero{padding:28px 22px;border-radius:16px;background:var(--green);color:var(--green-ink);margin:6px 0 28px}
+.hero h2{font-size:1.55rem;line-height:1.4;margin:0 0 10px}
+.hero p{margin:0 0 18px;max-width:34em;opacity:.95}
+.hero .btn{border-color:var(--green-ink);color:var(--green-ink)}
+.hero .btn.cta{background:var(--accent);border-color:var(--accent);color:#fff}
+.sec{margin:34px 0}
+.sec>h2{font-size:1.25rem;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 14px;max-width:38em}
+.cols{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.cols .card h3{font-size:1rem;margin-bottom:6px}
+.cols .card p{margin:0;font-size:.92rem}
+ul.plain{margin:8px 0 0;padding-left:1.1em}ul.plain li{margin:3px 0}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.steps li:before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--green);color:var(--green-ink);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.steps b{display:block}.steps span{font-size:.92rem;color:var(--muted)}
+.persona{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.note2{font-size:.85rem;color:var(--muted);margin-top:8px}
+.fld{margin:0 0 16px}
+.fld label.l{display:block;font-weight:600;margin-bottom:4px}
+.fld input[type=text],.fld input[type=email],.fld input[type=password]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+.fld input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.fld small{display:block;color:var(--muted);margin-top:3px}
+.err{color:#b3392b;font-size:.88rem;margin-top:4px}
+.signbox{max-width:520px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="top">
+    <div><h1><button class="logo" data-tab="home">ECO BEAUTY GUIDE</button></h1><p>친환경 주장, 근거와 함께 확인하고 두 제품을 비교하세요.</p></div>
+    <button class="btn ghost" id="reset">저장 데이터 초기화</button>
+  </div>
+</header>
+<nav id="nav"></nav>
+<main id="view"></main>
+<footer>데모용 가상 데이터입니다. 실제 제품의 환경 정보가 아닙니다.</footer>
+</div>
+<div class="msg" id="msg" role="status"></div>
+
+<script>
+/* ===== 데이터 (가상 제품 6개). 값이 null이면 "미공개"로 표시 ===== */
+const PRODUCTS = [
+ {id:"s1",name:"리프 시카 세럼",brand:"모스랩 (가상)",category:"세럼",packaging:"유리 용기 + 플라스틱 스포이트",recycling:"유리는 분리배출, 스포이트는 일반 플라스틱으로 분리",refill:false,certification:null,
+  claims:[{text:"재활용 가능한 유리 용기 사용",status:"verified",evidence:"브랜드 공식 분리배출 안내 페이지에 소재별 배출 방법이 게시됨",sourceUrl:"https://example.com/mosslab/recycle"},
+          {text:"자연 유래 성분 98%",status:"claimed",evidence:"브랜드 자체 표기이며 산정 기준 공개 자료는 확인되지 않음",sourceUrl:"https://example.com/mosslab/ingredients"}]},
+ {id:"s2",name:"모이스트 토너 에센스",brand:"다온비 (가상)",category:"세럼",packaging:"재생 PET 용기",recycling:"라벨 제거 후 PET 분리배출",refill:true,certification:"재생 원료 사용 인증 (가상)",
+  claims:[{text:"재생 PET 50% 사용",status:"verified",evidence:"인증기관 공개 목록에서 해당 제품 확인",sourceUrl:"https://example.com/cert/daonbi"},
+          {text:"리필 시 플라스틱 70% 절감",status:"claimed",evidence:"브랜드 자체 산정치이며 비교 기준이 공개되지 않음",sourceUrl:"https://example.com/daonbi/refill"},
+          {text:"지구를 생각하는 포뮬러",status:"unverified",evidence:"",sourceUrl:null}]},
+ {id:"c1",name:"데일리 선크림 SPF50+",brand:"선브릿지 (가상)",category:"선크림",packaging:"플라스틱 튜브",recycling:null,refill:false,certification:null,
+  claims:[{text:"산호초에 안전한 자외선 차단 성분",status:"claimed",evidence:"성분명은 공개되어 있으나 환경 영향 평가 자료는 확인되지 않음",sourceUrl:"https://example.com/sunbridge/reef"},
+          {text:"친환경 튜브",status:"unverified",evidence:"",sourceUrl:null}]},
+ {id:"k1",name:"글로우 쿠션 (리필 포함)",brand:"아르보 (가상)",category:"쿠션",packaging:"플라스틱 케이스 + 금속 거울 + 퍼프",recycling:"다중 소재라 분리 후 배출 필요",refill:true,certification:null,
+  claims:[{text:"리필로 케이스 재사용 가능",status:"verified",evidence:"공식 쇼핑몰에서 리필 단독 상품 판매 확인",sourceUrl:"https://example.com/arbo/refill"},
+          {text:"포장재 최소화",status:"claimed",evidence:"구체적 감축량 자료 없음",sourceUrl:"https://example.com/arbo/package"}]},
+ {id:"l1",name:"벨벳 틴트",brand:"로제하우스 (가상)",category:"립",packaging:"혼합 소재 튜브 (플라스틱 + 알루미늄)",recycling:null,refill:null,certification:null,
+  claims:[{text:"지속가능한 패키지",status:"unverified",evidence:"",sourceUrl:null}]},
+ {id:"o1",name:"퓨어 클렌징 오일",brand:"오션리프 (가상)",category:"클렌징오일",packaging:"유리병 + 알루미늄 펌프",recycling:"유리병·금속 펌프 분리 배출",refill:true,certification:"비건 인증 (가상)",
+  claims:[{text:"리필 파우치 제공",status:"verified",evidence:"브랜드 공식 홈페이지 리필 상품 페이지 확인",sourceUrl:"https://example.com/oceanleaf/refill"},
+          {text:"바다에 안전한 세정 성분",status:"claimed",evidence:"브랜드 문구만 있고 시험 자료는 공개되지 않음",sourceUrl:"https://example.com/oceanleaf/safe"}]}
+];
+const ST={verified:{ico:"🟢",label:"확인 가능"},claimed:{ico:"🟡",label:"기업 주장"},unverified:{ico:"⚪",label:"근거 미확인"}};
+const PREF={refill:"리필",certification:"인증",recycling:"재활용"};
+
+/* ===== 상태 (localStorage, 실패해도 동작) ===== */
+const KEY="ecoBeauty.v1";
+let S={cmp:[],prefs:[],saved:[]};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+let ui={tab:"home",su:{name:"",email:"",pw:"",pw2:"",ints:[],terms:false},err:{},search:0,x:"search",q:"",cat:"전체",detail:null,filter:"all"};
+const $=s=>document.querySelector(s);
+const byId=id=>PRODUCTS.find(p=>p.id===id);
+function toast(t){const m=$("#msg");m.textContent=t;m.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display="none",2200);}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const val=v=>v===null||v===undefined?'<span class="na">미공개</span>':v===true?"가능":v===false?"불가":esc(v);
+const txt=v=>v===null||v===undefined?"미공개":v===true?"가능":v===false?"불가":v;
+function counts(p){const c={verified:0,claimed:0,unverified:0};p.claims.forEach(x=>c[x.status]++);return c;}
+function badges(p){const c=counts(p);return '<div class="badges">'+Object.keys(c).filter(k=>c[k]).map(k=>`<span class="b ${k}">${ST[k].ico} ${ST[k].label} ${c[k]}</span>`).join("")+'</div>';}
+
+/* 규칙 기반 쉬운 요약 */
+function easySummary(p){
+  const c=counts(p),t=p.claims.length,parts=[];
+  parts.push(`친환경 관련 주장 ${t}건 중 근거를 확인할 수 있는 것은 ${c.verified}건, 기업 자체 주장은 ${c.claimed}건, 근거를 찾지 못한 것은 ${c.unverified}건입니다.`);
+  if(p.refill===true)parts.push("리필 구매가 가능합니다.");
+  else if(p.refill===false)parts.push("리필 제품은 확인되지 않았습니다.");
+  else parts.push("리필 여부는 공개되지 않았습니다.");
+  if(p.certification===null)parts.push("공개된 환경 인증 정보는 없습니다.");
+  if(c.unverified)parts.push("근거 미확인은 친환경이 아니라는 뜻이 아니라, 현재 확인 가능한 근거가 부족하다는 뜻입니다.");
+  return parts.join(" ");
+}
+
+/* ===== 렌더링 ===== */
+function renderNav(){
+  const tabs=[["home","서비스 소개"],["search","제품 검색"],["detail","제품 상세"],["compare",`비교 (${S.cmp.length}/2)`],["saved",`내 선택 (${S.saved.length})`],["signup",S.user?`${S.user.name}님`:"회원가입"]];
+  $("#nav").innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" aria-current="${ui.tab===k}">${l}</button>`).join("");
+}
+function renderSearch(){
+  const cats=["전체",...new Set(PRODUCTS.map(p=>p.category))];
+  const list=PRODUCTS.filter(p=>(ui.cat==="전체"||p.category===ui.cat)&&(p.name+p.brand+p.category).includes(ui.q.trim()));
+  return `<input type="search" id="q" placeholder="제품명, 브랜드, 카테고리로 검색" value="${esc(ui.q)}" aria-label="제품 검색">
+  <div class="chips">${cats.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${ui.cat===c}">${c}</button>`).join("")}</div>
+  ${list.length?`<div class="grid">${list.map(p=>`<article class="card"><h3>${p.name}</h3><div class="meta">${p.brand} · ${p.category}</div>${badges(p)}
+   <div class="row"><button class="btn primary" data-detail="${p.id}">상세 보기</button>
+   <button class="btn ${S.cmp.includes(p.id)?"on":""}" data-cmp="${p.id}">${S.cmp.includes(p.id)?"담김 ✓":"비교 담기"}</button></div></article>`).join("")}</div>`
+  :'<div class="empty">검색 결과가 없어요. 다른 제품명이나 카테고리를 선택해 보세요.</div>'}`;
+}
+function renderDetail(){
+  const p=byId(ui.detail);
+  if(!p)return '<div class="empty">제품을 선택하면 환경 정보와 근거를 볼 수 있어요.<br><br><button class="btn primary" data-tab="search">제품 검색하기</button></div>';
+  const first=p.claims.find(c=>c.sourceUrl);
+  const rows=[["패키징",p.packaging],["재활용 안내",p.recycling],["리필",p.refill],["환경 인증",p.certification]];
+  const shown=p.claims.filter(c=>ui.filter==="all"||c.status===ui.filter);
+  return `<h2>${p.name}</h2><div class="meta">${p.brand} · ${p.category}</div>
+  <div class="summary"><strong>쉬운 요약</strong><br>${esc(easySummary(p))}</div>
+  <div class="scroll"><table>${rows.map(([k,v])=>`<tr><th>${k}</th><td>${val(v)}</td></tr>`).join("")}</table></div>
+  <h2 style="margin-top:24px">친환경 주장 확인 (Claim Checker)</h2>
+  <div class="chips">${[["all","전체"],["verified","🟢 확인 가능"],["claimed","🟡 기업 주장"],["unverified","⚪ 근거 미확인"]].map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${ui.filter===k}">${l}</button>`).join("")}</div>
+  ${shown.length?shown.map(c=>`<div class="claim"><span class="b ${c.status}">${ST[c.status].ico} ${ST[c.status].label}</span>
+   <p><strong>“${esc(c.text)}”</strong></p>
+   <p>${c.evidence?esc(c.evidence):"현재 확인 가능한 근거가 부족합니다."}</p>
+   ${c.sourceUrl?`<a href="${c.sourceUrl}" target="_blank" rel="noopener">근거 자료 보기</a>`:'<span class="limit">연결된 출처 없음</span>'}</div>`).join(""):'<div class="empty">이 상태의 주장이 없어요.</div>'}
+  <p class="limit">라벨은 공개 자료와의 연결 여부를 나타내며 제품의 친환경 여부를 판정하지 않습니다.</p>
+  <div class="row"><button class="btn ${S.cmp.includes(p.id)?"on":""}" data-cmp="${p.id}">${S.cmp.includes(p.id)?"담김 ✓":"비교 담기"}</button>
+  <button class="btn ${S.saved.includes(p.id)?"on":""}" data-save="${p.id}">${S.saved.includes(p.id)?"내 선택에 저장됨":"내 선택에 저장"}</button></div>`;
+}
+function compareRows(a,b){
+  const cnt=p=>{const c=counts(p);return `확인 ${c.verified} / 기업 주장 ${c.claimed} / 미확인 ${c.unverified}`;};
+  return [["패키징",a.packaging,b.packaging,null],["재활용 안내",a.recycling,b.recycling,"recycling"],["리필",a.refill,b.refill,"refill"],["환경 인증",a.certification,b.certification,"certification"],["주장 근거 현황",cnt(a),cnt(b),null]];
+}
+function diffSummary(a,b){
+  const out=[];
+  if(a.refill!==b.refill&&(a.refill===true||b.refill===true)){const w=a.refill===true?a:b;out.push(`리필은 ${w.name}만 확인됩니다.`);}
+  if(a.certification!==b.certification&&(a.certification||b.certification)){const w=a.certification?a:b;out.push(`환경 인증은 ${w.name}에서만 공개되어 있습니다.`);}
+  const ua=counts(a).unverified,ub=counts(b).unverified;
+  if(ua!==ub)out.push(`근거 미확인 주장은 ${a.name} ${ua}건, ${b.name} ${ub}건입니다.`);
+  const nulls=[a,b].filter(p=>p.recycling===null||p.refill===null||p.certification===null).map(p=>p.name);
+  if(nulls.length)out.push(`${nulls.join(", ")}은(는) 일부 정보가 미공개라 비교에 한계가 있습니다.`);
+  return out.length?out.join(" "):"두 제품의 공개 정보에서 뚜렷한 차이가 확인되지 않았습니다.";
+}
+function renderCompare(){
+  if(S.cmp.length<2)return `<div class="empty">비교할 제품을 2개 담아 주세요. (현재 ${S.cmp.length}개)<br><br><button class="btn primary" data-tab="search">제품 고르러 가기</button></div>`;
+  const [a,b]=S.cmp.map(byId);
+  const rows=compareRows(a,b);
+  return `<h2>${a.name} vs ${b.name}</h2>
+  <div class="checks" role="group" aria-label="관심 항목">관심 항목:${Object.entries(PREF).map(([k,l])=>`<label><input type="checkbox" data-pref="${k}" ${S.prefs.includes(k)?"checked":""}> ${l}</label>`).join("")}</div>
+  <div class="scroll"><table><tr><th></th><th>${a.name}</th><th>${b.name}</th></tr>
+  ${rows.map(([k,x,y,pk])=>`<tr class="${txt(x)!==txt(y)?"diff":""} ${pk&&S.prefs.includes(pk)?"pref":""}"><th>${k}</th><td>${val(x)}</td><td>${val(y)}</td></tr>`).join("")}</table></div>
+  <p class="limit">배경색이 있는 행은 두 제품의 값이 다른 항목입니다. ★은 내가 고른 관심 항목입니다.</p>
+  <div class="summary"><strong>차이 요약</strong><br>${esc(diffSummary(a,b))}</div>
+  <div class="row"><button class="btn primary" data-save="${a.id}">${a.name} 저장</button><button class="btn primary" data-save="${b.id}">${b.name} 저장</button><button class="btn ghost" data-clearcmp="1">비교 비우기</button></div>`;
+}
+function renderSaved(){
+  if(!S.saved.length)return '<div class="empty">아직 저장한 제품이 없어요. 상세나 비교 화면에서 저장해 보세요.</div>';
+  return `<h2>내 선택</h2><div class="grid">${S.saved.map(byId).map(p=>`<article class="card"><h3>${p.name}</h3><div class="meta">${p.brand} · ${p.category}</div>${badges(p)}
+  <div class="row"><button class="btn" data-detail="${p.id}">상세 보기</button><button class="btn ghost" data-save="${p.id}">삭제</button></div></article>`).join("")}</div>`;
+}
+function renderHome(){
+  return `<section class="hero">
+   <h2>친환경이라는 말, 근거까지 확인하고 고르세요</h2>
+   <p>ECO BEAUTY GUIDE는 화장품의 환경 정보를 한곳에 모아 보여주고, 브랜드의 친환경 문구가 <b>확인된 사실인지 기업의 주장인지</b> 구분해 주며, 두 제품을 같은 기준으로 비교해 주는 서비스입니다.</p>
+   <div class="row"><button class="btn cta" data-tab="search">제품 둘러보기</button><button class="btn" data-tab="signup">회원가입</button></div>
+  </section>
+
+  <section class="sec"><h2>이 서비스는 이런 곳이에요</h2>
+   <p class="lead">환경을 생각하며 화장품을 사고 싶지만, 정보를 찾고 믿고 비교하는 일은 전부 소비자의 몫이었습니다. 우리는 그 과정을 대신 정리해 드립니다.</p>
+   <div class="cols">
+    <div class="card"><h3>정보를 한곳에 모아요</h3><p>패키징 소재, 재활용 방법, 리필 여부, 환경 인증을 제품마다 같은 형식으로 보여줍니다. 사이트를 여러 곳 돌아다닐 필요가 없습니다.</p></div>
+    <div class="card"><h3>주장과 근거를 나눠 보여줘요</h3><p>브랜드 문구마다 근거 자료를 연결하고 ‘확인 가능 · 기업 주장 · 근거 미확인’ 라벨을 붙입니다. 출처 링크로 직접 확인할 수 있습니다.</p></div>
+    <div class="card"><h3>두 제품을 나란히 비교해요</h3><p>고른 두 제품을 같은 항목으로 비교하고, 값이 다른 항목과 공개되지 않은 항목을 한눈에 보여줍니다.</p></div>
+   </div>
+  </section>
+
+  <section class="sec"><h2>이런 분을 위해 만들었어요</h2>
+   <p class="lead">가치소비를 지향하며 화장품을 자주 사는 사회 초년~직장인 소비자를 가장 먼저 생각했습니다.</p>
+   <div class="persona">
+    <div class="card"><h3>김○○ · 26세 직장인 (가상 페르소나)</h3>
+     <p class="meta">스킨케어·메이크업을 정기적으로 구매</p>
+     <ul class="plain"><li>환경 문제에 관심이 많고 가치소비를 지향해요.</li><li>구매 전에 성분, 패키징, 브랜드의 친환경 정책을 확인하려고 해요.</li><li>출퇴근 시간에 휴대폰으로 제품을 찾아봐요. (가정)</li></ul></div>
+    <div class="card"><h3>이런 불편을 겪고 있어요</h3>
+     <ul class="plain"><li>친환경 정보를 찾으려면 사이트를 여러 곳 방문해야 해요.</li><li>“친환경” 광고에 어떤 근거가 있는지 알기 어려워요.</li><li>제품마다 공개하는 정보가 달라 비교가 안 돼요.</li></ul>
+     <p class="note2">“일일이 검색하지 않아도 믿을 만한 정보를 한눈에 비교하고 싶다.”</p></div>
+   </div>
+   <p class="note2">김○○은 서비스 기획을 위한 가상 인물이며, 실제 고객 인터뷰로 검증할 예정입니다.</p>
+  </section>
+
+  <section class="sec"><h2>서비스의 목적</h2>
+   <div class="card"><p><b>소비자가 직접 판단할 수 있게 돕는 것</b>이 목적입니다. 특정 제품을 “친환경이다”라고 추천하거나 점수를 매기지 않습니다. 대신 정보를 모으고, 근거를 확인하고, 같은 기준으로 비교하는 수고를 줄여 드립니다.</p>
+   <ul class="plain"><li>근거가 부족하면 “친환경이 아니다”라고 단정하지 않고 <b>“현재 확인 가능한 근거가 부족합니다”</b>라고 표시합니다.</li><li>공개되지 않은 정보는 비워 두지 않고 <b>“미공개”</b>로 보여줍니다.</li><li>모든 정보에는 가능한 한 출처를 함께 표시합니다.</li></ul></div>
+  </section>
+
+  <section class="sec"><h2>이렇게 이용하세요</h2>
+   <p class="lead">5단계면 충분합니다. 회원가입 없이도 모든 기능을 쓸 수 있어요.</p>
+   <ol class="steps">
+    <li><div><b>제품 검색</b><span>‘제품 검색’에서 제품명이나 선크림·세럼·쿠션 같은 카테고리로 찾아보세요.</span></div></li>
+    <li><div><b>환경 정보 확인</b><span>[상세 보기]에서 패키징, 재활용, 리필, 인증 정보와 쉬운 요약을 확인하세요.</span></div></li>
+    <li><div><b>친환경 주장 근거 확인</b><span>브랜드 문구 옆의 라벨과 근거 자료 링크로 주장이 얼마나 뒷받침되는지 살펴보세요.</span></div></li>
+    <li><div><b>두 제품 비교</b><span>[비교 담기]로 제품 2개를 담고 ‘비교’ 탭에서 항목별 차이를 확인하세요. 중요하게 보는 항목(리필·인증·재활용)을 체크하면 표시됩니다.</span></div></li>
+    <li><div><b>내 선택 저장</b><span>마음에 드는 제품을 [내 선택에 저장]하면 나중에 다시 볼 수 있어요.</span></div></li>
+   </ol>
+  </section>
+
+  <section class="sec"><h2>라벨은 이렇게 읽어요</h2>
+   <div class="cols">
+    <div class="card"><span class="b verified">🟢 확인 가능</span><p style="margin-top:8px">공개된 자료로 주장의 근거를 확인할 수 있어요.</p></div>
+    <div class="card"><span class="b claimed">🟡 기업 주장</span><p style="margin-top:8px">브랜드가 밝힌 내용이지만 독립적인 검증 자료는 확인되지 않았어요.</p></div>
+    <div class="card"><span class="b unverified">⚪ 근거 미확인</span><p style="margin-top:8px">현재 확인 가능한 근거가 부족해요. 친환경이 아니라는 뜻은 아닙니다.</p></div>
+   </div>
+  </section>
+
+  <section class="sec"><div class="card"><h3>지금 바로 시작해 보세요</h3>
+   <p>이 화면의 제품 정보는 시연용 가상 데이터입니다.</p>
+   <div class="row"><button class="btn primary" data-tab="search">제품 둘러보기</button><button class="btn" data-tab="signup">회원가입</button></div></div></section>`;
+}
+const INTS={refill:"리필 가능 여부",certification:"환경 인증",recycling:"재활용 안내"};
+function renderSignup(){
+  if(S.user){const u=S.user;
+    return `<div class="signbox"><h2>${esc(u.name)}님, 환영합니다</h2>
+    <div class="card"><p class="meta">가입 이메일</p><p>${esc(u.email)}</p>
+    <p class="meta" style="margin-top:10px">중요하게 보는 항목</p><p>${u.ints.length?u.ints.map(k=>INTS[k]).join(", "):"선택 안 함"}</p>
+    <div class="row"><button class="btn primary" data-tab="search">제품 둘러보기</button><button class="btn ghost" data-logout="1">회원 정보 삭제</button></div></div>
+    <p class="note2">시연용 화면입니다. 서버가 없어 정보는 이 브라우저에만 저장되고, 비밀번호는 저장하지 않습니다.</p></div>`;}
+  const f=ui.su,e=ui.err,E=k=>e[k]?`<div class="err" role="alert">${e[k]}</div>`:"";
+  return `<div class="signbox"><h2>회원가입</h2>
+  <p class="lead">가입하면 중요하게 보는 항목이 비교 화면에 기본으로 적용돼요. 가입하지 않아도 모든 기능을 쓸 수 있습니다.</p>
+  <div class="fld"><label class="l" for="su-name">이름</label><input type="text" id="su-name" data-su="name" value="${esc(f.name)}" autocomplete="name">${E("name")}</div>
+  <div class="fld"><label class="l" for="su-email">이메일</label><input type="email" id="su-email" data-su="email" value="${esc(f.email)}" autocomplete="email">${E("email")}</div>
+  <div class="fld"><label class="l" for="su-pw">비밀번호</label><input type="password" id="su-pw" data-su="pw" value="${esc(f.pw)}" autocomplete="new-password"><small>8자 이상, 영문과 숫자를 함께 사용해 주세요.</small>${E("pw")}</div>
+  <div class="fld"><label class="l" for="su-pw2">비밀번호 확인</label><input type="password" id="su-pw2" data-su="pw2" value="${esc(f.pw2)}" autocomplete="new-password">${E("pw2")}</div>
+  <div class="fld"><span class="l" style="display:block;font-weight:600;margin-bottom:4px">중요하게 보는 항목 (선택)</span>
+   <div class="checks">${Object.entries(INTS).map(([k,l])=>`<label><input type="checkbox" data-su="ints" data-k="${k}" ${f.ints.includes(k)?"checked":""}> ${l}</label>`).join("")}</div></div>
+  <div class="fld"><label><input type="checkbox" data-su="terms" ${f.terms?"checked":""}> 서비스 이용약관과 개인정보 수집·이용에 동의합니다. (필수)</label>${E("terms")}</div>
+  <div class="row"><button class="btn primary" data-signup="1">가입하기</button><button class="btn ghost" data-tab="home">서비스 소개로</button></div>
+  <p class="note2">시연용 화면입니다. 서버가 없어 입력한 정보는 이 브라우저에만 저장되며, 비밀번호는 저장하지 않습니다.</p></div>`;
+}
+function submitSignup(){
+  const f=ui.su,e={};
+  if(f.name.trim().length<2)e.name="이름을 2자 이상 입력해 주세요.";
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()))e.email="이메일 형식을 확인해 주세요. 예: name@example.com";
+  if(f.pw.length<8||!/[A-Za-z]/.test(f.pw)||!/\d/.test(f.pw))e.pw="8자 이상, 영문과 숫자를 모두 포함해야 해요.";
+  if(f.pw2!==f.pw||!f.pw2)e.pw2="비밀번호가 일치하지 않아요.";
+  if(!f.terms)e.terms="필수 약관에 동의해 주세요.";
+  ui.err=e;
+  if(Object.keys(e).length){toast("입력 내용을 확인해 주세요.");return false;}
+  S.user={name:f.name.trim(),email:f.email.trim(),ints:f.ints.slice(),joined:Date.now()};
+  S.prefs=[...new Set([...S.prefs,...f.ints])];
+  ui.su={name:"",email:"",pw:"",pw2:"",ints:[],terms:false};ui.err={};
+  save();toast("가입이 완료됐어요.");return true;
+}
+function render(){
+  renderNav();
+  const f={home:renderHome,search:renderSearch,detail:renderDetail,compare:renderCompare,saved:renderSaved,signup:renderSignup}[ui.tab];
+  const active=document.activeElement&&document.activeElement.id;
+  $("#view").innerHTML=f();
+  if(active==="q"){const q=$("#q");q.focus();q.setSelectionRange(q.value.length,q.value.length);}
+}
+
+/* ===== 이벤트 ===== */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.tab){ui.tab=d.tab;window.scrollTo(0,0);}
+  else if(d.cat){ui.cat=d.cat;}
+  else if(d.filter){ui.filter=d.filter;}
+  else if(d.detail){ui.detail=d.detail;ui.filter="all";ui.tab="detail";window.scrollTo(0,0);}
+  else if(d.cmp){
+    if(S.cmp.includes(d.cmp))S.cmp=S.cmp.filter(x=>x!==d.cmp);
+    else if(S.cmp.length>=2){toast("비교는 최대 2개까지 담을 수 있어요. 하나를 빼고 다시 담아 주세요.");return;}
+    else{S.cmp.push(d.cmp);if(S.cmp.length===2)toast("2개를 담았어요. 비교 탭에서 확인해 보세요.");}
+    save();
+  }
+  else if(d.save){
+    if(S.saved.includes(d.save)){S.saved=S.saved.filter(x=>x!==d.save);toast("내 선택에서 삭제했어요.");}
+    else{S.saved.push(d.save);toast("내 선택에 저장했어요.");}
+    save();
+  }
+  else if(d.signup){submitSignup();}
+  else if(d.logout){if(confirm("저장된 회원 정보를 삭제할까요?")){delete S.user;save();toast("회원 정보를 삭제했어요.");}else return;}
+  else if(d.clearcmp){S.cmp=[];save();}
+  else if(t.id==="reset"){if(confirm("저장한 비교·관심 항목·내 선택·회원 정보를 모두 지울까요?")){S={cmp:[],prefs:[],saved:[]};save();toast("초기화했어요.");}else return;}
+  else return;
+  render();
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="q"){ui.q=e.target.value;render();}
+});
+document.addEventListener("input",e=>{
+  const k=e.target.dataset&&e.target.dataset.su;if(!k)return;
+  if(k==="terms")ui.su.terms=e.target.checked;
+  else if(k==="ints"){const v=e.target.dataset.k;ui.su.ints=e.target.checked?[...new Set([...ui.su.ints,v])]:ui.su.ints.filter(x=>x!==v);}
+  else ui.su[k]=e.target.value;
+});
+document.addEventListener("change",e=>{
+  const k=e.target.dataset&&e.target.dataset.pref;if(!k)return;
+  S.prefs=e.target.checked?[...new Set([...S.prefs,k])]:S.prefs.filter(x=>x!==k);save();render();
+});
+render();
+</script>
+</body>
+</html>
