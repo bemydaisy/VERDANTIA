@@ -103,17 +103,19 @@ nav {
   display: flex;
   gap: 6px;
   margin: 16px 0;
+  flex-wrap: wrap;
 }
 
 nav button {
-  flex: 1;
-  padding: 10px 6px;
+  flex: 1 1 auto;
+  padding: 10px 8px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
   border-radius: 12px;
   font: inherit;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 nav button[aria-current="true"] {

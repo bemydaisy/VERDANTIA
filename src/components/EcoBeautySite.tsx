@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   INTS,
   PREF,
@@ -8,8 +8,9 @@ import {
   type PrefKey,
   type Product,
 } from "../data/siteContent";
+import { hashPassword, verifyPassword } from "../utils/passwordHash";
 
-type TabKey = "home" | "search" | "detail" | "compare" | "saved" | "signup";
+type TabKey = "home" | "search" | "detail" | "compare" | "saved" | "login" | "signup";
 type FilterKey = "all" | ClaimStatus;
 
 interface SavedUser {
@@ -19,11 +20,17 @@ interface SavedUser {
   joined: number;
 }
 
+interface StoredAccount extends SavedUser {
+  pwSalt: string;
+  pwHash: string;
+}
+
 interface PersistedState {
   cmp: string[];
   prefs: PrefKey[];
   saved: string[];
   user?: SavedUser;
+  accounts: StoredAccount[];
 }
 
 interface SignupForm {
@@ -41,6 +48,18 @@ interface SignupErrors {
   pw?: string;
   pw2?: string;
   terms?: string;
+  form?: string;
+}
+
+interface LoginForm {
+  email: string;
+  pw: string;
+}
+
+interface LoginErrors {
+  email?: string;
+  pw?: string;
+  form?: string;
 }
 
 interface ConfirmPrompt {
@@ -55,7 +74,7 @@ const byId = (id: string | null): Product | undefined =>
   id ? PRODUCTS.find((p) => p.id === id) : undefined;
 
 function loadState(): PersistedState {
-  const base: PersistedState = { cmp: [], prefs: [], saved: [] };
+  const base: PersistedState = { cmp: [], prefs: [], saved: [], accounts: [] };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return base;
@@ -69,7 +88,33 @@ function loadState(): PersistedState {
     const validPrefs = Array.isArray(parsed.prefs)
       ? parsed.prefs.filter((k): k is PrefKey => PREF_KEYS.includes(k as PrefKey))
       : [];
-    const result: PersistedState = { cmp: validCmp, prefs: validPrefs, saved: validSaved };
+    const validAccounts: StoredAccount[] = Array.isArray(parsed.accounts)
+      ? parsed.accounts
+          .filter(
+            (a): a is StoredAccount =>
+              Boolean(a) &&
+              typeof a.name === "string" &&
+              typeof a.email === "string" &&
+              typeof a.pwSalt === "string" &&
+              typeof a.pwHash === "string",
+          )
+          .map((a) => ({
+            name: a.name,
+            email: a.email,
+            ints: Array.isArray(a.ints)
+              ? a.ints.filter((k): k is PrefKey => PREF_KEYS.includes(k as PrefKey))
+              : [],
+            joined: typeof a.joined === "number" ? a.joined : Date.now(),
+            pwSalt: a.pwSalt,
+            pwHash: a.pwHash,
+          }))
+      : [];
+    const result: PersistedState = {
+      cmp: validCmp,
+      prefs: validPrefs,
+      saved: validSaved,
+      accounts: validAccounts,
+    };
     if (
       parsed.user &&
       typeof parsed.user.name === "string" &&
@@ -208,6 +253,11 @@ const EMPTY_SIGNUP: SignupForm = {
   terms: false,
 };
 
+const EMPTY_LOGIN: LoginForm = {
+  email: "",
+  pw: "",
+};
+
 export function EcoBeautySite() {
   const [state, setState] = useState<PersistedState>(() => loadState());
   const [tab, setTab] = useState<TabKey>("home");
@@ -217,6 +267,9 @@ export function EcoBeautySite() {
   const [filter, setFilter] = useState<FilterKey>("all");
   const [su, setSu] = useState<SignupForm>(EMPTY_SIGNUP);
   const [err, setErr] = useState<SignupErrors>({});
+  const [li, setLi] = useState<LoginForm>(EMPTY_LOGIN);
+  const [liErr, setLiErr] = useState<LoginErrors>({});
+  const [isAuthBusy, setIsAuthBusy] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [confirmPrompt, setConfirmPrompt] = useState<ConfirmPrompt | null>(null);
 
@@ -299,13 +352,21 @@ export function EcoBeautySite() {
     updatePersisted({ ...state, prefs: nextPrefs });
   }
 
-  function submitSignup() {
+  async function submitSignup(e?: FormEvent<HTMLFormElement>) {
+    if (e) e.preventDefault();
+    if (isAuthBusy) return;
+
+    const trimmedName = su.name.trim();
+    const trimmedEmail = su.email.trim();
+    const normalizedEmail = trimmedEmail.toLowerCase();
     const nextErr: SignupErrors = {};
-    if (su.name.trim().length < 2) {
+    if (trimmedName.length < 2) {
       nextErr.name = "이름을 2자 이상 입력해 주세요.";
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(su.email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       nextErr.email = "이메일 형식을 확인해 주세요. 예: name@example.com";
+    } else if (state.accounts.some((a) => a.email.toLowerCase() === normalizedEmail)) {
+      nextErr.email = "이미 가입된 이메일이에요. 로그인을 이용해 주세요.";
     }
     if (su.pw.length < 8 || !/[A-Za-z]/.test(su.pw) || !/\d/.test(su.pw)) {
       nextErr.pw = "8자 이상, 영문과 숫자를 모두 포함해야 해요.";
@@ -321,30 +382,120 @@ export function EcoBeautySite() {
       toast("입력 내용을 확인해 주세요.");
       return;
     }
-    const nextUser: SavedUser = {
-      name: su.name.trim(),
-      email: su.email.trim(),
-      ints: su.ints.slice(),
-      joined: Date.now(),
-    };
-    updatePersisted({
-      ...state,
-      user: nextUser,
-      prefs: [...new Set([...state.prefs, ...su.ints])],
-    });
-    setSu(EMPTY_SIGNUP);
-    setErr({});
-    toast("가입이 완료됐어요.");
+
+    setIsAuthBusy(true);
+    try {
+      const { salt, hash } = await hashPassword(su.pw);
+      const nextUser: SavedUser = {
+        name: trimmedName,
+        email: trimmedEmail,
+        ints: su.ints.slice(),
+        joined: Date.now(),
+      };
+      const nextAccount: StoredAccount = {
+        ...nextUser,
+        pwSalt: salt,
+        pwHash: hash,
+      };
+      updatePersisted({
+        ...state,
+        user: nextUser,
+        accounts: [...state.accounts, nextAccount],
+        prefs: [...new Set([...state.prefs, ...su.ints])],
+      });
+      setSu(EMPTY_SIGNUP);
+      setErr({});
+      setLiErr({});
+      toast("가입이 완료됐어요.");
+    } catch {
+      setErr({ form: "보안 암호화 기능을 사용할 수 없는 환경입니다. HTTPS에서 다시 시도해 주세요." });
+    } finally {
+      setIsAuthBusy(false);
+    }
   }
 
-  function handleLogout() {
+  async function submitLogin(e?: FormEvent<HTMLFormElement>) {
+    if (e) e.preventDefault();
+    if (isAuthBusy) return;
+
+    const trimmedEmail = li.email.trim();
+    const normalizedEmail = trimmedEmail.toLowerCase();
+    const nextErr: LoginErrors = {};
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErr.email = "이메일 형식을 확인해 주세요. 예: name@example.com";
+    }
+    if (!li.pw) {
+      nextErr.pw = "비밀번호를 입력해 주세요.";
+    }
+    setLiErr(nextErr);
+    if (Object.keys(nextErr).length > 0) {
+      toast("입력 내용을 확인해 주세요.");
+      return;
+    }
+
+    if (state.accounts.length === 0) {
+      setLiErr({
+        form: "아직 이 브라우저에 가입된 계정이 없어요. 먼저 회원가입을 진행해 주세요.",
+      });
+      return;
+    }
+
+    setIsAuthBusy(true);
+    try {
+      const account = state.accounts.find((a) => a.email.toLowerCase() === normalizedEmail);
+      const matched = account ? await verifyPassword(li.pw, account.pwSalt, account.pwHash) : false;
+      if (!account || !matched) {
+        setLi((prev) => ({ ...prev, pw: "" }));
+        setLiErr({ form: "이메일 또는 비밀번호가 올바르지 않아요." });
+        toast("로그인 정보를 확인해 주세요.");
+        return;
+      }
+
+      const nextUser: SavedUser = {
+        name: account.name,
+        email: account.email,
+        ints: account.ints.slice(),
+        joined: account.joined,
+      };
+      updatePersisted({
+        ...state,
+        user: nextUser,
+        prefs: [...new Set([...state.prefs, ...account.ints])],
+      });
+      setLi(EMPTY_LOGIN);
+      setLiErr({});
+      setTab("signup");
+      toast(`${account.name}님, 로그인됐어요.`);
+    } catch {
+      setLiErr({ form: "보안 검증 기능을 사용할 수 없는 환경입니다. HTTPS에서 다시 시도해 주세요." });
+    } finally {
+      setIsAuthBusy(false);
+    }
+  }
+
+  function handleSignOut() {
+    updatePersisted({
+      cmp: state.cmp,
+      prefs: state.prefs,
+      saved: state.saved,
+      accounts: state.accounts,
+    });
+    setTab("login");
+    toast("로그아웃했어요.");
+  }
+
+  function handleDeleteAccount() {
     setConfirmPrompt({
       message: "저장된 회원 정보를 삭제할까요?",
       onConfirm: () => {
+        const currentEmail = state.user?.email.toLowerCase();
         const next: PersistedState = {
           cmp: state.cmp,
           prefs: state.prefs,
           saved: state.saved,
+          accounts: currentEmail
+            ? state.accounts.filter((a) => a.email.toLowerCase() !== currentEmail)
+            : state.accounts,
         };
         updatePersisted(next);
         toast("회원 정보를 삭제했어요.");
@@ -357,21 +508,35 @@ export function EcoBeautySite() {
     setConfirmPrompt({
       message: "저장한 비교·관심 항목·내 선택·회원 정보를 모두 지울까요?",
       onConfirm: () => {
-        updatePersisted({ cmp: [], prefs: [], saved: [] });
+        updatePersisted({ cmp: [], prefs: [], saved: [], accounts: [] });
+        setLi(EMPTY_LOGIN);
+        setLiErr({});
+        setSu(EMPTY_SIGNUP);
+        setErr({});
         toast("초기화했어요.");
         setConfirmPrompt(null);
       },
     });
   }
 
-  const tabs: Array<[TabKey, string]> = [
-    ["home", "서비스 소개"],
-    ["search", "제품 검색"],
-    ["detail", "제품 상세"],
-    ["compare", `비교 (${state.cmp.length}/2)`],
-    ["saved", `내 선택 (${state.saved.length})`],
-    ["signup", state.user ? `${state.user.name}님` : "회원가입"],
-  ];
+  const tabs: Array<[TabKey, string]> = state.user
+    ? [
+        ["home", "서비스 소개"],
+        ["search", "제품 검색"],
+        ["detail", "제품 상세"],
+        ["compare", `비교 (${state.cmp.length}/2)`],
+        ["saved", `내 선택 (${state.saved.length})`],
+        ["signup", `${state.user.name}님`],
+      ]
+    : [
+        ["home", "서비스 소개"],
+        ["search", "제품 검색"],
+        ["detail", "제품 상세"],
+        ["compare", `비교 (${state.cmp.length}/2)`],
+        ["saved", `내 선택 (${state.saved.length})`],
+        ["login", "로그인"],
+        ["signup", "회원가입"],
+      ];
 
   const renderHome = () => (
     <>
@@ -862,36 +1027,116 @@ export function EcoBeautySite() {
     );
   };
 
-  const renderSignup = () => {
-    if (state.user) {
-      const u = state.user;
-      return (
-        <div className="signbox">
-          <h2>{u.name}님, 환영합니다</h2>
-          <div className="card">
-            <p className="meta">가입 이메일</p>
-            <p>{u.email}</p>
-            <p className="meta meta-gap">중요하게 보는 항목</p>
-            <p>{u.ints.length ? u.ints.map((k) => INTS[k]).join(", ") : "선택 안 함"}</p>
-            <div className="row">
-              <button type="button" className="btn primary" onClick={() => goTab("search")}>
-                제품 둘러보기
-              </button>
-              <button type="button" className="btn ghost" onClick={handleLogout}>
-                회원 정보 삭제
-              </button>
-            </div>
-          </div>
-          <p className="note2">
-            시연용 화면입니다. 서버가 없어 정보는 이 브라우저에만 저장되고, 비밀번호는 저장하지
-            않습니다.
-          </p>
+  const renderAccount = (u: SavedUser) => (
+    <div className="signbox">
+      <h2>{u.name}님, 환영합니다</h2>
+      <div className="card">
+        <p className="meta">가입 이메일</p>
+        <p>{u.email}</p>
+        <p className="meta meta-gap">중요하게 보는 항목</p>
+        <p>{u.ints.length ? u.ints.map((k) => INTS[k]).join(", ") : "선택 안 함"}</p>
+        <div className="row">
+          <button type="button" className="btn primary" onClick={() => goTab("search")}>
+            제품 둘러보기
+          </button>
+          <button type="button" className="btn" onClick={handleSignOut}>
+            로그아웃
+          </button>
+          <button type="button" className="btn ghost" onClick={handleDeleteAccount}>
+            회원 정보 삭제
+          </button>
         </div>
-      );
+      </div>
+      <p className="note2">
+        시연용 화면입니다. 서버가 없어 정보는 이 브라우저에만 저장되고, 비밀번호 원문은 저장하지
+        않습니다.
+      </p>
+    </div>
+  );
+
+  const renderLogin = () => {
+    if (state.user) {
+      return renderAccount(state.user);
     }
 
     return (
-      <div className="signbox">
+      <form className="signbox" onSubmit={(e) => void submitLogin(e)} noValidate>
+        <h2>로그인</h2>
+        <p className="lead">
+          가입한 이메일과 비밀번호로 로그인하세요. 로그인하지 않아도 모든 기능을 쓸 수 있습니다.
+        </p>
+        <div className="fld">
+          <label className="l" htmlFor="li-email">
+            이메일
+          </label>
+          <input
+            type="email"
+            id="li-email"
+            value={li.email}
+            autoComplete="email"
+            onChange={(e) => setLi((prev) => ({ ...prev, email: e.target.value }))}
+          />
+          {liErr.email && (
+            <div className="err" role="alert">
+              {liErr.email}
+            </div>
+          )}
+        </div>
+        <div className="fld">
+          <label className="l" htmlFor="li-pw">
+            비밀번호
+          </label>
+          <input
+            type="password"
+            id="li-pw"
+            value={li.pw}
+            autoComplete="current-password"
+            onChange={(e) => setLi((prev) => ({ ...prev, pw: e.target.value }))}
+          />
+          {liErr.pw && (
+            <div className="err" role="alert">
+              {liErr.pw}
+            </div>
+          )}
+        </div>
+        {liErr.form && (
+          <div className="err fld" role="alert">
+            {liErr.form}
+          </div>
+        )}
+        <div className="row">
+          <button type="submit" className="btn primary" disabled={isAuthBusy}>
+            {isAuthBusy ? "확인 중…" : "로그인"}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setLiErr({});
+              goTab("signup");
+            }}
+          >
+            회원가입
+          </button>
+          <button type="button" className="btn ghost" onClick={() => goTab("home")}>
+            서비스 소개로
+          </button>
+        </div>
+        <p className="note2">
+          시연용 화면입니다. 서버가 없어 계정 정보는 이 브라우저에만 저장되며, 비밀번호 원문은
+          저장하지 않고 암호화된 해시 값으로만 확인합니다.
+        </p>
+      </form>
+    );
+  };
+
+  const renderSignup = () => {
+    if (state.user) {
+      return renderAccount(state.user);
+    }
+
+    return (
+      <form className="signbox" onSubmit={(e) => void submitSignup(e)} noValidate>
         <h2>회원가입</h2>
         <p className="lead">
           가입하면 중요하게 보는 항목이 비교 화면에 기본으로 적용돼요. 가입하지 않아도 모든 기능을
@@ -1004,19 +1249,34 @@ export function EcoBeautySite() {
             </div>
           )}
         </div>
+        {err.form && (
+          <div className="err fld" role="alert">
+            {err.form}
+          </div>
+        )}
         <div className="row">
-          <button type="button" className="btn primary" onClick={submitSignup}>
-            가입하기
+          <button type="submit" className="btn primary" disabled={isAuthBusy}>
+            {isAuthBusy ? "처리 중…" : "가입하기"}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setErr({});
+              goTab("login");
+            }}
+          >
+            로그인
           </button>
           <button type="button" className="btn ghost" onClick={() => goTab("home")}>
             서비스 소개로
           </button>
         </div>
         <p className="note2">
-          시연용 화면입니다. 서버가 없어 입력한 정보는 이 브라우저에만 저장되며, 비밀번호는
-          저장하지 않습니다.
+          시연용 화면입니다. 서버가 없어 입력한 정보는 이 브라우저에만 저장되며, 비밀번호 원문은
+          저장하지 않고 암호화된 해시 값으로만 보관합니다.
         </p>
-      </div>
+      </form>
     );
   };
 
@@ -1056,6 +1316,7 @@ export function EcoBeautySite() {
           {tab === "detail" && renderDetail()}
           {tab === "compare" && renderCompare()}
           {tab === "saved" && renderSaved()}
+          {tab === "login" && renderLogin()}
           {tab === "signup" && renderSignup()}
         </main>
         <footer>데모용 가상 데이터입니다. 실제 제품의 환경 정보가 아닙니다.</footer>
